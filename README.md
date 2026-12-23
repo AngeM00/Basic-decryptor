@@ -27,6 +27,7 @@ Basic-decryptor/
 │   └── words_en.txt
 ├── metodos/
 │   ├── ataque_diccionario.py
+│   ├── base128.py
 │   ├── caseros.py
 │   ├── clasicos.py
 │   └── simetricos.py
@@ -41,14 +42,15 @@ Basic-decryptor/
 
 - **`core/` (Evaluation & reporting pipeline):** Holds the shared building blocks used across attacks rather than cipher-specific logic:
   - `candidatos.py`: Generates or prepares candidate keys/plaintexts.
-  - `patrones.py`: Unescapes/decodes inputs (URL/HTML, Base64, hex), computes byte entropy, checks 8/16-byte alignment and OpenSSL `Salted__` headers (`PistasEntrada`).
+  - `patrones.py`: Unescapes/decodes inputs (URL/HTML, Base64, hex), detects possible Base128 patterns (including printable Unicode variants), computes byte entropy, checks 8/16-byte alignment and OpenSSL `Salted__` headers (`PistasEntrada`).
   - `puntuacion.py`: Scores hypotheses (`evaluar_texto`) and defines `CandidatoResultado`.
-  - `reporte.py`: Formats summaries or logs of attempts and matches.
+  - `reporte.py`: Formats input inspection summaries (including the `b128` flag), candidate tables, and final verdict boxes.
 - **`metodos/` (Decryption & attack strategies):** Separates decryption approaches by paradigm:
   - `ataque_diccionario.py`: Tests candidates against wordlists or key lists.
   - `caseros.py`: Custom, ad-hoc, or educational encodings/ciphers.
   - `clasicos.py`: Traditional ciphers (e.g., shifts, substitutions, or historical schemes).
   - `simetricos.py`: Symmetric cipher trials via `pycryptodome` (`rc4`, `aes-128-cbc-sha256`, `aes-256-cbc-openssl` with MD5 `EVP_BytesToKey`, `des-ecb-md5`, and `3des-ecb-sha256`), filtered with `evaluar_texto`.
+  - `base128.py`: Heuristic detection and 7-bit -> 8-bit decoding for Base128 (supports both printable Unicode alphabets and standard 7-bit ASCII masking), validated against `dics/words_en.txt`.
 - **`dics/` (Input corpora & key material):** External text assets consumed by attacks:
   - `claves_candidatas.txt`: Targeted passwords, passphrases, or candidate keys.
   - `words_en.txt`: English wordlist for dictionary checks and plausibility filtering.
@@ -96,6 +98,8 @@ Available _flags_ in test.py:
 **--claves:** Inline fallback keys (default: abc, 1234, admin, password, secret).
 
 **--bruta-claves:** Max length for bounded brute-force over DESCIFRADORES_CASEROS (0 = disabled).
+
+Pipeline order in `test.py`: **patterns → Base128 pre-stage (validated against `words_en.txt`) → classics / 1-byte XOR → dictionary (`DESCIFRADORES_CASEROS`) → symmetric ciphers → optional bounded brute-force**.
 
 ## Adding Data (Keys, Wordlists & Samples)
 
