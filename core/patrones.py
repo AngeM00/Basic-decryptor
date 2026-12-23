@@ -7,6 +7,8 @@ import math
 import urllib.parse
 from dataclasses import dataclass
 
+from metodos.base128 import es_posible_base128
+
 
 @dataclass
 class PistasEntrada:
@@ -15,6 +17,7 @@ class PistasEntrada:
     entropia_bytes: float
     es_base64: bool
     es_hex: bool
+    es_base128: bool
     tiene_salted_openssl: bool
     multiplo_8: bool
     multiplo_16: bool
@@ -55,6 +58,9 @@ def analizar_patrones(texto: str) -> PistasEntrada:
     if raw is None:
         raw = limpio.encode("utf-8", errors="replace")
 
+    # Only flag as possible Base128 if it wasn't already identified as Base64 or Hex
+    es_b128 = (not es_b64 and not es_hex) and es_posible_base128(limpio)
+
     salted = raw.startswith(b"Salted__")
     return PistasEntrada(
         original=texto,
@@ -62,6 +68,7 @@ def analizar_patrones(texto: str) -> PistasEntrada:
         entropia_bytes=round(_entropia(raw), 2),
         es_base64=es_b64,
         es_hex=es_hex,
+        es_base128=es_b128,
         tiene_salted_openssl=salted,
         multiplo_8=(len(raw) % 8 == 0),
         multiplo_16=(len(raw) % 16 == 0),
